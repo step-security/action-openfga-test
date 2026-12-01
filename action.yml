@@ -120,7 +120,11 @@ runs:
         tag: ${{ steps.resolve-cli.outputs.version }}
         digest: ${{ steps.resolve-cli.outputs.digest }}
         cache: enable
+<<<<<<< da311ad371f225dc41d1a680ac089f623dfcc2c7
     - uses: step-security/setup-yq@3062aa6a114f7955826c056db55cc0774cac72e8 # v1.0.3
+=======
+    - uses: chrisdickinson/setup-yq@3d931309f27270ebbafd53f2daee773a82ea1822 # v1.0.1
+>>>>>>> 10d7266737961f626e68eb7723577c9f743a2f0c
       with:
         yq-version: v4.25.3
     - name: Run OpenFGA CLI
@@ -132,11 +136,26 @@ runs:
         INPUT_FGA_SERVER_STORE_ID: ${{ inputs.fga_server_store_id }}
         INPUT_FGA_API_TOKEN: ${{ inputs.fga_api_token }}
         FGA_CLI_ALLOW_EXTERNAL_FILES: ${{ inputs.fga_cli_allow_external_files }}
+        INPUT_TEST_PATH: ${{ inputs.test_path }}
+        INPUT_TEST_FILES_PATTERN: ${{ inputs.test_files_pattern }}
+        INPUT_FGA_SERVER_URL: ${{ inputs.fga_server_url }}
+        INPUT_FGA_SERVER_STORE_ID: ${{ inputs.fga_server_store_id }}
+        INPUT_FGA_API_TOKEN: ${{ inputs.fga_api_token }}
       run: |
+<<<<<<< da311ad371f225dc41d1a680ac089f623dfcc2c7
         if [ -n "$INPUT_FGA_API_TOKEN" ]; then
           echo "::add-mask::$INPUT_FGA_API_TOKEN"
         fi
 
+=======
+        # find treats an argument starting with '-', or a bare '!' or '(', as an expression, not a path
+        test_path="${INPUT_TEST_PATH:-.}"
+        if [[ "$test_path" == -* || "$test_path" == '!' || "$test_path" == '(' ]]; then
+          test_path="./$test_path"
+        fi
+
+        test_files_count=0
+>>>>>>> 10d7266737961f626e68eb7723577c9f743a2f0c
         while IFS= read -r -d '' test_file
         do
           ((test_files_count+=1))
@@ -148,27 +167,46 @@ runs:
 
           if [[ -z "$INPUT_FGA_SERVER_URL" ]]; then
             echo "Running FGA test file ${test_file}"
-            fga model test ${allow_external_files} --tests "${test_file}"
+            fga model test ${allow_external_files:+"$allow_external_files"} --tests "${test_file}"
           else
             echo "Running FGA test file ${test_file} against OpenFGA server $INPUT_FGA_SERVER_URL"
+<<<<<<< da311ad371f225dc41d1a680ac089f623dfcc2c7
+=======
+            fga_token="$INPUT_FGA_API_TOKEN"
+>>>>>>> 10d7266737961f626e68eb7723577c9f743a2f0c
             test_file_dir=$(dirname -- "${test_file}")
             test_file_base=$(basename -- "${test_file}")
             test_file_without_model=$(mktemp -- "${test_file_dir}/${test_file_base}.XXXXXX")
             trap 'rm -f "${test_file_without_model}"' EXIT
             yq 'del(.model_file, .model)' -- "${test_file}" > "${test_file_without_model}"
             fga model test \
+<<<<<<< da311ad371f225dc41d1a680ac089f623dfcc2c7
               ${allow_external_files} \
               --api-url "$INPUT_FGA_SERVER_URL" \
               --store-id "$INPUT_FGA_SERVER_STORE_ID" \
               ${INPUT_FGA_API_TOKEN:+--api-token "$INPUT_FGA_API_TOKEN"} \
+=======
+              ${allow_external_files:+"$allow_external_files"} \
+              --api-url "$INPUT_FGA_SERVER_URL" \
+              --store-id "$INPUT_FGA_SERVER_STORE_ID" \
+              ${fga_token:+--api-token "$fga_token"} \
+>>>>>>> 10d7266737961f626e68eb7723577c9f743a2f0c
               --tests "${test_file_without_model}"
             rm -f "${test_file_without_model}"
             trap - EXIT
           fi
+<<<<<<< da311ad371f225dc41d1a680ac089f623dfcc2c7
 
         done <   <(find "$INPUT_TEST_PATH" -name "$INPUT_TEST_FILES_PATTERN" -print0)
 
         if [[ ${test_files_count} -eq 0 ]]; then
           echo "No FGA test file found for path '$INPUT_TEST_PATH' and pattern '$INPUT_TEST_FILES_PATTERN'"
+=======
+        
+        done <   <(find "$test_path" -name "$INPUT_TEST_FILES_PATTERN" -print0)
+        
+        if [[ ${test_files_count} -eq 0 ]]; then
+          echo "No FGA test file found for path '$test_path' and pattern '$INPUT_TEST_FILES_PATTERN'"
+>>>>>>> 10d7266737961f626e68eb7723577c9f743a2f0c
           exit 1
         fi
