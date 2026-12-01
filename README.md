@@ -15,9 +15,11 @@ This action can be used to test your authorization model using store test files.
 | `fga_api_token`       | The api token to use for testing against an OpenFGA server. Ignored if `fga_server_url` is not provided.                                                                                                                                                                                                                     | No       | _empty_      |
 | `fga_cli_version`     | The [OpenFGA CLI](https://github.com/openfga/cli/) version to use as the base for tests.                                                                                                                                                                                                                                     | No       | `latest`     |
 | `fga_cli_allow_external_files` | Enable the OpenFGA CLI `--allow-external-files` flag, which allows `model_file`, `tuple_file` and `tuple_files` references in the test file to resolve to paths outside the test file's directory. Only enable this for test files you trust. | No | `false` |
-| `fga_cli_allow_external_files` | Enable the OpenFGA CLI `--allow-external-files` flag, which allows `model_file`, `tuple_file` and `tuple_files` references in the test file to resolve to paths outside the test file's directory. Only enable this for test files you trust.                                                                              | No       | `false`      |
+
 
 > Note: the action will fail if no test is found in the specified test path with the given pattern
+
+> Note: `test_path` is treated as a single path; wildcards and multiple paths are not expanded. Use `test_files_pattern` to match several files.
 
 ## Examples
 
@@ -90,7 +92,7 @@ jobs:
     steps:
       - uses: step-security/action-openfga-test@v0
         with:
-          fga_cli_version: 'v0.7.8'
+          fga_cli_version: 'v0.2.0'
 ```
 
 ### Running tests against a given version of OpenFGA
