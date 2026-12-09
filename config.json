@@ -5,8 +5,8 @@
   "action_type": "composite",
   "upstream": {
     "repository": "openfga/action-openfga-test",
-    "synced_tag": "v0.1.3",
-    "synced_commit": "738c7e4a124849955b46190816bc7b9c3a4646fa",
+    "synced_tag": "v0.2.0",
+    "synced_commit": "4c0f4d245aa1375be20f0db8d242d84354c7bf10",
     "archived": false
   }
 }

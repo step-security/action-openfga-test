@@ -137,6 +137,13 @@ runs:
           echo "::add-mask::$INPUT_FGA_API_TOKEN"
         fi
 
+        # find treats an argument starting with '-', or a bare '!' or '(', as an expression, not a path
+        test_path="${INPUT_TEST_PATH:-.}"
+        if [[ "$test_path" == -* || "$test_path" == '!' || "$test_path" == '(' ]]; then
+          test_path="./$test_path"
+        fi
+
+        test_files_count=0
         while IFS= read -r -d '' test_file
         do
           ((test_files_count+=1))
@@ -148,27 +155,28 @@ runs:
 
           if [[ -z "$INPUT_FGA_SERVER_URL" ]]; then
             echo "Running FGA test file ${test_file}"
-            fga model test ${allow_external_files} --tests "${test_file}"
+            fga model test ${allow_external_files:+"$allow_external_files"} --tests "${test_file}"
           else
             echo "Running FGA test file ${test_file} against OpenFGA server $INPUT_FGA_SERVER_URL"
+            fga_token="$INPUT_FGA_API_TOKEN"
             test_file_dir=$(dirname -- "${test_file}")
             test_file_base=$(basename -- "${test_file}")
             test_file_without_model=$(mktemp -- "${test_file_dir}/${test_file_base}.XXXXXX")
             trap 'rm -f "${test_file_without_model}"' EXIT
             yq 'del(.model_file, .model)' -- "${test_file}" > "${test_file_without_model}"
             fga model test \
-              ${allow_external_files} \
+              ${allow_external_files:+"$allow_external_files"} \
               --api-url "$INPUT_FGA_SERVER_URL" \
               --store-id "$INPUT_FGA_SERVER_STORE_ID" \
-              ${INPUT_FGA_API_TOKEN:+--api-token "$INPUT_FGA_API_TOKEN"} \
+              ${fga_token:+--api-token "$fga_token"} \
               --tests "${test_file_without_model}"
             rm -f "${test_file_without_model}"
             trap - EXIT
           fi
 
-        done <   <(find "$INPUT_TEST_PATH" -name "$INPUT_TEST_FILES_PATTERN" -print0)
+        done <   <(find "$test_path" -name "$INPUT_TEST_FILES_PATTERN" -print0)
 
         if [[ ${test_files_count} -eq 0 ]]; then
-          echo "No FGA test file found for path '$INPUT_TEST_PATH' and pattern '$INPUT_TEST_FILES_PATTERN'"
+          echo "No FGA test file found for path '$test_path' and pattern '$INPUT_TEST_FILES_PATTERN'"
           exit 1
         fi
